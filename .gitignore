@@ -1,0 +1,31 @@
+# Environment Variables
+.env
+.env.local
+.env.*.local
+
+# IDE Settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Build Outputs
+target/
+build/
+dist/
+bin/
+out/
+
+# Dependencies
+node_modules/
+.mvn/wrapper/
+*.class
+
+# Log files
+*.log
+history.json
+tasks.json
+
+# Documentation and Agent Memory
+docs/
+.antigravity/
