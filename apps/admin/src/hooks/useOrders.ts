@@ -1,42 +1,40 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ordersApi } from "@/lib/api/orders";
 
-export function useOrders(params?: { status?: string; page?: number; pageSize?: number }) {
-  return useQuery({
+export const useOrders = (params?: { status?: string; page?: number; pageSize?: number }) => {
+  const queryClient = useQueryClient();
+
+  // Get all orders
+  const ordersQuery = useQuery({
     queryKey: ["orders", params],
     queryFn: () => ordersApi.getAll(params),
   });
-}
 
-export function useOrder(id: string) {
-  return useQuery({
-    queryKey: ["orders", id],
-    queryFn: () => ordersApi.getById(id),
-    enabled: !!id,
-  });
-}
-
-export function useUpdateOrderStatus() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: string }) =>
-      ordersApi.updateStatus(id, status),
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["orders"] });
-      queryClient.invalidateQueries({ queryKey: ["orders", variables.id] });
-    },
-  });
-}
-
-export function useCancelOrder() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
-      ordersApi.cancel(id, reason),
+  // Update order status mutation
+  const updateStatusMutation = useMutation({
+    mutationFn: (data: { id: string; status: string }) =>
+      ordersApi.updateStatus(data.id, data.status),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["orders"] });
     },
   });
-}
+
+  // Cancel order mutation
+  const cancelOrderMutation = useMutation({
+    mutationFn: (data: { id: string; reason: string }) =>
+      ordersApi.cancel(data.id, data.reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["orders"] });
+    },
+  });
+
+  return {
+    orders: ordersQuery.data?.data || [],
+    isLoading: ordersQuery.isLoading,
+    error: ordersQuery.error,
+    updateStatus: updateStatusMutation.mutateAsync,
+    cancelOrder: cancelOrderMutation.mutateAsync,
+    isUpdating: updateStatusMutation.isPending,
+    isCancelling: cancelOrderMutation.isPending,
+  };
+};

@@ -25,7 +25,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Ứng dụng sẽ chạy tại: http://localhost:3000
+Ứng dụng sẽ chạy tại: http://localhost:3001
 
 ## Cấu trúc thư mục
 

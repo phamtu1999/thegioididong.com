@@ -24,4 +24,17 @@ public class ProductResponse {
     private String brandName;
     private UUID categoryId;
     private String categoryName;
+
+    public BrandInfo getBrand() {
+        if (brandId == null) return null;
+        return new BrandInfo(brandId, brandName);
+    }
+
+    public CategoryInfo getCategory() {
+        if (categoryId == null) return null;
+        return new CategoryInfo(categoryId, categoryName);
+    }
+
+    public record BrandInfo(UUID id, String name) {}
+    public record CategoryInfo(UUID id, String name) {}
 }

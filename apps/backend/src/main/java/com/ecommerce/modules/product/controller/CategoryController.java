@@ -21,4 +21,27 @@ public class CategoryController {
     public ResponseEntity<ApiResponse<List<Category>>> getAllCategories() {
         return ResponseEntity.ok(ApiResponse.success(categoryService.getAllCategories()));
     }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<Category>> getCategoryById(@org.springframework.web.bind.annotation.PathVariable java.util.UUID id) {
+        return ResponseEntity.ok(ApiResponse.success(categoryService.getCategoryById(id)));
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping
+    public ResponseEntity<ApiResponse<Category>> createCategory(@org.springframework.web.bind.annotation.RequestBody Category category) {
+        return ResponseEntity.ok(ApiResponse.success(categoryService.createCategory(category)));
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<Category>> updateCategory(
+            @org.springframework.web.bind.annotation.PathVariable java.util.UUID id,
+            @org.springframework.web.bind.annotation.RequestBody Category category) {
+        return ResponseEntity.ok(ApiResponse.success(categoryService.updateCategory(id, category)));
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteCategory(@org.springframework.web.bind.annotation.PathVariable java.util.UUID id) {
+        categoryService.deleteCategory(id);
+        return ResponseEntity.ok(ApiResponse.success(null));
+    }
 }

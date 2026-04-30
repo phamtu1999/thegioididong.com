@@ -25,8 +25,19 @@ public class Brand {
     @Column(nullable = false, unique = true, length = 120)
     private String slug;
 
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
     @Column(name = "logo_url", columnDefinition = "TEXT")
     private String logoUrl;
+
+    @Column(length = 20)
+    @Builder.Default
+    private String status = "active";
+
+    @Column(name = "is_featured")
+    @Builder.Default
+    private Boolean isFeatured = false;
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

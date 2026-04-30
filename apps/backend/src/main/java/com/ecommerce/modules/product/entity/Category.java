@@ -1,5 +1,7 @@
 package com.ecommerce.modules.product.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -34,10 +36,21 @@ public class Category {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_id")
+    @JsonIgnore
     private Category parent;
 
     @OneToMany(mappedBy = "parent", cascade = CascadeType.ALL)
+    @JsonIgnore
     private List<Category> children;
+
+    @JsonProperty("parentId")
+    public UUID getParentId() {
+        return parent != null ? parent.getId() : null;
+    }
+
+    @Column(length = 20)
+    @Builder.Default
+    private String status = "active";
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

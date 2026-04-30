@@ -51,6 +51,7 @@ export interface Category {
   description?: string;
   imageUrl?: string;
   parentId?: string;
+  status: "active" | "inactive";
   createdAt: string;
 }
 
@@ -58,7 +59,11 @@ export interface Brand {
   id: string;
   name: string;
   slug: string;
+  description?: string;
   logoUrl?: string;
+  status: "active" | "inactive";
+  isFeatured: boolean;
+  productCount?: number;
   createdAt: string;
 }
 
@@ -89,4 +94,17 @@ export interface DashboardStats {
   totalCustomers: number;
   revenueGrowth: number;
   ordersGrowth: number;
+}
+
+export interface User {
+  id: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  tier: "MEMBER" | "S-MEM" | "S-VIP";
+  status: "ACTIVE" | "INACTIVE";
+  totalSpent?: number;
+  totalOrders?: number;
+  lastOrderDate?: string;
+  createdAt: string;
 }

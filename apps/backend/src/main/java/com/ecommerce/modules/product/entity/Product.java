@@ -1,5 +1,7 @@
 package com.ecommerce.modules.product.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -66,6 +68,16 @@ public class Product {
     @Column(name = "is_featured")
     @Builder.Default
     private Boolean isFeatured = false;
+
+    @JsonProperty("categoryId")
+    public UUID getCategoryId() {
+        return category != null ? category.getId() : null;
+    }
+
+    @JsonProperty("brandId")
+    public UUID getBrandId() {
+        return brand != null ? brand.getId() : null;
+    }
 
     @CreationTimestamp
     @Column(name = "created_at", updatable = false)

@@ -28,14 +28,23 @@ export default function ServiceFeatures() {
   ];
 
   return (
-    <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+    <div className="bg-white rounded-xl shadow-soft mb-8">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 divide-x divide-gray-200">
         {features.map((feature, index) => (
-          <div key={index} className="flex items-center gap-3 p-2">
-            <div className="text-3xl">{feature.icon}</div>
+          <div 
+            key={index} 
+            className="flex items-center gap-3 p-4 hover:bg-gray-50 transition-colors cursor-pointer group"
+          >
+            <span className="text-4xl group-hover:scale-110 transition-transform flex-shrink-0">
+              {feature.icon}
+            </span>
             <div>
-              <div className="font-medium text-sm text-gray-900">{feature.title}</div>
-              <div className="text-xs text-gray-500">{feature.subtitle}</div>
+              <div className="font-semibold text-sm text-gray-900 leading-tight mb-1">
+                {feature.title}
+              </div>
+              <div className="text-xs text-gray-text leading-tight">
+                {feature.subtitle}
+              </div>
             </div>
           </div>
         ))}

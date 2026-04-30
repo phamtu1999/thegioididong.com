@@ -6,7 +6,11 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
 import { Tabs } from "@/components/ui/Tabs";
-import { Upload, X, Info, Cpu, Plus, Trash2 } from "lucide-react";
+import { Upload, X, Info, Cpu, Plus, Trash2, Loader2, Image as ImageIcon } from "lucide-react";
+import { useCategories } from "@/hooks/useCategories";
+import { useBrands } from "@/hooks/useBrands";
+import { uploadFile } from "@/lib/upload";
+import { useRef } from "react";
 
 interface ProductFormProps {
   initialData?: {
@@ -21,6 +25,7 @@ interface ProductFormProps {
     stock: number;
     status: string;
     images?: string[];
+    slug?: string;
     specifications?: { key: string; value: string }[];
   };
   onSubmit: (data: any) => void;
@@ -29,6 +34,9 @@ interface ProductFormProps {
 }
 
 export function ProductForm({ initialData, onSubmit, onCancel, isLoading }: ProductFormProps) {
+  const { categories, isLoading: isLoadingCats } = useCategories();
+  const { brands, isLoading: isLoadingBrands } = useBrands();
+
   const [formData, setFormData] = useState({
     name: initialData?.name || "",
     sku: initialData?.sku || "",
@@ -39,7 +47,13 @@ export function ProductForm({ initialData, onSubmit, onCancel, isLoading }: Prod
     comparePrice: initialData?.comparePrice || 0,
     stock: initialData?.stock || 0,
     status: initialData?.status || "active",
+    slug: initialData?.slug || "",
+    thumbnailUrl: initialData?.images?.[0] || "",
+    images: initialData?.images || [],
   });
+
+  const [isUploading, setIsUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [specifications, setSpecifications] = useState<{ key: string; value: string }[]>(
     initialData?.specifications || [{ key: "", value: "" }]
@@ -51,7 +65,22 @@ export function ProductForm({ initialData, onSubmit, onCancel, isLoading }: Prod
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    
+    if (name === "name") {
+      const slug = value
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/[^a-z0-9\s-]/g, "")
+        .replace(/\s+/g, "-")
+        .replace(/-+/g, "-")
+        .trim();
+      setFormData((prev) => ({ ...prev, name: value, slug }));
+    } else {
+      setFormData((prev) => ({ ...prev, [name]: value }));
+    }
+
     // Clear error when user types
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
@@ -75,11 +104,38 @@ export function ProductForm({ initialData, onSubmit, onCancel, isLoading }: Prod
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (validate()) {
-      // Filter out empty specifications
-      const validSpecs = specifications.filter(
-        (spec) => spec.key.trim() && spec.value.trim()
-      );
-      onSubmit({ ...formData, specifications: validSpecs });
+      // Transform specifications from [{key, value}] to {key: value}
+      const specsMap = specifications.reduce((acc, spec) => {
+        if (spec.key.trim() && spec.value.trim()) {
+          acc[spec.key.trim()] = spec.value.trim();
+        }
+        return acc;
+      }, {} as Record<string, string>);
+
+      // Map to backend structure
+      const submitData = {
+        name: formData.name,
+        skuBase: formData.sku,
+        categoryId: formData.categoryId,
+        brandId: formData.brandId,
+        description: formData.description,
+        basePrice: formData.price,
+        status: formData.status,
+        thumbnailUrl: formData.thumbnailUrl,
+        images: formData.images,
+        specifications: specsMap,
+        slug: formData.slug,
+        skus: [
+          {
+            skuCode: formData.sku,
+            priceOverride: formData.price,
+            stockTotal: formData.stock,
+            attributeValues: {}
+          }
+        ]
+      };
+
+      onSubmit(submitData);
     }
   };
 
@@ -91,6 +147,35 @@ export function ProductForm({ initialData, onSubmit, onCancel, isLoading }: Prod
     if (specifications.length > 1) {
       setSpecifications(specifications.filter((_, i) => i !== index));
     }
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      const url = await uploadFile(file, "products");
+      if (url) {
+        setFormData(prev => ({
+          ...prev,
+          thumbnailUrl: url,
+          images: [...prev.images, url]
+        }));
+      }
+    } catch (error) {
+      console.error("Upload failed:", error);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const removeImage = (url: string) => {
+    setFormData(prev => ({
+      ...prev,
+      thumbnailUrl: prev.thumbnailUrl === url ? (prev.images.length > 1 ? prev.images.find(img => img !== url) || "" : "") : prev.thumbnailUrl,
+      images: prev.images.filter(img => img !== url)
+    }));
   };
 
   const updateSpecification = (index: number, field: "key" | "value", value: string) => {
@@ -135,6 +220,16 @@ export function ProductForm({ initialData, onSubmit, onCancel, isLoading }: Prod
                   required
                   placeholder="VD: IP15PM-TIT-256"
                 />
+                
+                {/* Slug */}
+                <Input
+                  label="Slug (URL)"
+                  name="slug"
+                  value={formData.slug}
+                  onChange={handleChange}
+                  required
+                  placeholder="VD: iphone-15-pro-max"
+                />
 
                 {/* Danh mục */}
                 <Select
@@ -144,12 +239,14 @@ export function ProductForm({ initialData, onSubmit, onCancel, isLoading }: Prod
                   onChange={handleChange}
                   error={errors.categoryId}
                   required
+                  disabled={isLoadingCats}
                 >
-                  <option value="">-- Chọn danh mục --</option>
-                  <option value="1">Điện thoại</option>
-                  <option value="2">Laptop</option>
-                  <option value="3">Tablet</option>
-                  <option value="4">Phụ kiện</option>
+                  <option value="">-- {isLoadingCats ? "Đang tải..." : "Chọn danh mục"} --</option>
+                  {categories.map((cat: any) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
                 </Select>
 
                 {/* Thương hiệu */}
@@ -160,13 +257,14 @@ export function ProductForm({ initialData, onSubmit, onCancel, isLoading }: Prod
                   onChange={handleChange}
                   error={errors.brandId}
                   required
+                  disabled={isLoadingBrands}
                 >
-                  <option value="">-- Chọn thương hiệu --</option>
-                  <option value="1">Apple</option>
-                  <option value="2">Samsung</option>
-                  <option value="3">Xiaomi</option>
-                  <option value="4">OPPO</option>
-                  <option value="5">Vivo</option>
+                  <option value="">-- {isLoadingBrands ? "Đang tải..." : "Chọn thương hiệu"} --</option>
+                  {brands.map((brand: any) => (
+                    <option key={brand.id} value={brand.id}>
+                      {brand.name}
+                    </option>
+                  ))}
                 </Select>
 
                 {/* Trạng thái */}
@@ -232,13 +330,58 @@ export function ProductForm({ initialData, onSubmit, onCancel, isLoading }: Prod
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Hình ảnh sản phẩm
                   </label>
-                  <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary-500 transition-colors cursor-pointer">
-                    <Upload className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-                    <p className="text-sm text-gray-600">
-                      Kéo thả ảnh vào đây hoặc <span className="text-primary-600">chọn file</span>
-                    </p>
-                    <p className="text-xs text-gray-500 mt-1">PNG, JPG, WEBP (tối đa 5MB)</p>
+                  
+                  {/* Image Grid */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
+                    {formData.images.map((url, index) => (
+                      <div key={index} className="relative group aspect-square rounded-xl overflow-hidden border border-gray-200 bg-gray-50">
+                        <img src={url} alt={`Product ${index}`} className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => removeImage(url)}
+                          className="absolute top-2 right-2 p-1.5 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                        {formData.thumbnailUrl === url && (
+                          <div className="absolute bottom-0 inset-x-0 bg-primary-600/90 text-white text-[10px] py-1 text-center font-bold">
+                            Ảnh chính
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                    
+                    {/* Upload Trigger */}
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={isUploading}
+                      className="aspect-square rounded-xl border-2 border-dashed border-gray-300 flex flex-col items-center justify-center gap-2 hover:border-primary-500 hover:bg-primary-50/50 transition-all group disabled:opacity-50"
+                    >
+                      {isUploading ? (
+                        <Loader2 className="h-6 w-6 text-primary-600 animate-spin" />
+                      ) : (
+                        <>
+                          <div className="p-2 bg-gray-100 rounded-full group-hover:bg-primary-100 transition-colors">
+                            <Plus className="h-5 w-5 text-gray-500 group-hover:text-primary-600" />
+                          </div>
+                          <span className="text-xs font-medium text-gray-500 group-hover:text-primary-600">Thêm ảnh</span>
+                        </>
+                      )}
+                    </button>
                   </div>
+                  
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    className="hidden"
+                    accept="image/*"
+                  />
+                  
+                  <p className="text-xs text-gray-500">
+                    Gợi ý: PNG, JPG, WEBP (tối đa 5MB). Ảnh đầu tiên sẽ được chọn làm ảnh chính.
+                  </p>
                 </div>
               </div>
             )}

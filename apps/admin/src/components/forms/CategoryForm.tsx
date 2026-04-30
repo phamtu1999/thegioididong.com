@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
+import { Upload, X, ImageIcon } from "lucide-react";
+import { uploadImage } from "@/lib/upload";
 
 interface CategoryFormProps {
   initialData?: {
@@ -13,6 +15,7 @@ interface CategoryFormProps {
     slug: string;
     description: string;
     parentId?: string;
+    imageUrl?: string;
     order: number;
     status: string;
   };
@@ -27,10 +30,12 @@ export function CategoryForm({ initialData, onSubmit, onCancel, isLoading }: Cat
     slug: initialData?.slug || "",
     description: initialData?.description || "",
     parentId: initialData?.parentId || "",
+    imageUrl: initialData?.imageUrl || "",
     order: initialData?.order || 1,
     status: initialData?.status || "active",
   });
 
+  const [isUploading, setIsUploading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const handleChange = (
@@ -57,6 +62,21 @@ export function CategoryForm({ initialData, onSubmit, onCancel, isLoading }: Cat
 
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
+    }
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      const url = await uploadImage(file, "categories");
+      setFormData((prev) => ({ ...prev, imageUrl: url }));
+    } catch (error) {
+      setErrors((prev) => ({ ...prev, imageUrl: "Lỗi tải ảnh lên" }));
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -152,6 +172,53 @@ export function CategoryForm({ initialData, onSubmit, onCancel, isLoading }: Cat
             rows={3}
             placeholder="Nhập mô tả về danh mục..."
           />
+        </div>
+
+        {/* Upload Ảnh */}
+        <div className="md:col-span-2">
+          <label className="block text-sm font-medium text-gray-700 mb-2">
+            Ảnh danh mục
+          </label>
+          <div className="flex items-center gap-4">
+            <div className="h-20 w-20 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden bg-gray-50">
+              {formData.imageUrl ? (
+                <div className="relative group w-full h-full">
+                  <img src={formData.imageUrl} alt="Category" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setFormData(prev => ({ ...prev, imageUrl: "" }))}
+                    className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <X className="h-5 w-5 text-white" />
+                  </button>
+                </div>
+              ) : (
+                <ImageIcon className="h-8 w-8 text-gray-400" />
+              )}
+            </div>
+            <div className="flex-1">
+              <input
+                type="file"
+                id="category-image"
+                className="hidden"
+                accept="image/*"
+                onChange={handleImageUpload}
+              />
+              <label
+                htmlFor="category-image"
+                className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 cursor-pointer"
+              >
+                <Upload className="h-4 w-4 mr-2" />
+                {isUploading ? "Đang tải..." : "Chọn ảnh"}
+              </label>
+              <p className="mt-1 text-xs text-gray-500">
+                Khuyên dùng kích thước 128x128px, định dạng PNG hoặc JPG.
+              </p>
+            </div>
+          </div>
+          {errors.imageUrl && (
+            <p className="mt-1 text-xs text-danger-600">{errors.imageUrl}</p>
+          )}
         </div>
       </div>
 

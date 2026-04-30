@@ -1,10 +1,10 @@
 import axios from "axios";
 import { supabase } from "@/lib/supabase";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8089";
+const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8089/api";
 
 export const apiClient = axios.create({
-  baseURL: API_URL, // API_URL already points to http://localhost:8089 (which includes /api if configured)
+  baseURL: API_URL,
   headers: {
     "Content-Type": "application/json",
   },

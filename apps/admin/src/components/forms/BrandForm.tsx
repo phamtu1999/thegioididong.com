@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Select } from "@/components/ui/Select";
 import { Button } from "@/components/ui/Button";
-import { Upload } from "lucide-react";
+import { Upload, X, ImageIcon } from "lucide-react";
+import { uploadImage } from "@/lib/upload";
 
 interface BrandFormProps {
   initialData?: {
@@ -17,6 +18,7 @@ interface BrandFormProps {
     country: string;
     status: string;
     featured: boolean;
+    logoUrl?: string;
   };
   onSubmit: (data: any) => void;
   onCancel: () => void;
@@ -32,8 +34,10 @@ export function BrandForm({ initialData, onSubmit, onCancel, isLoading }: BrandF
     country: initialData?.country || "",
     status: initialData?.status || "active",
     featured: initialData?.featured || false,
+    logoUrl: initialData?.logoUrl || "",
   });
 
+  const [isUploading, setIsUploading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const handleChange = (
@@ -63,6 +67,21 @@ export function BrandForm({ initialData, onSubmit, onCancel, isLoading }: BrandF
 
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
+    }
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setIsUploading(true);
+    try {
+      const url = await uploadImage(file, "brands");
+      setFormData((prev) => ({ ...prev, logoUrl: url }));
+    } catch (error) {
+      setErrors((prev) => ({ ...prev, logoUrl: "Lỗi tải ảnh lên" }));
+    } finally {
+      setIsUploading(false);
     }
   };
 
@@ -184,13 +203,46 @@ export function BrandForm({ initialData, onSubmit, onCancel, isLoading }: BrandF
           <label className="block text-sm font-medium text-gray-700 mb-2">
             Logo thương hiệu
           </label>
-          <div className="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary-500 transition-colors cursor-pointer">
-            <Upload className="h-8 w-8 text-gray-400 mx-auto mb-2" />
-            <p className="text-sm text-gray-600">
-              Kéo thả logo vào đây hoặc <span className="text-primary-600">chọn file</span>
-            </p>
-            <p className="text-xs text-gray-500 mt-1">PNG, SVG (tối đa 2MB, khuyến nghị 200x200px)</p>
+          <div className="flex items-center gap-4">
+            <div className="h-20 w-32 rounded-lg border-2 border-dashed border-gray-300 flex items-center justify-center overflow-hidden bg-gray-50">
+              {formData.logoUrl ? (
+                <div className="relative group w-full h-full">
+                  <img src={formData.logoUrl} alt="Brand" className="w-full h-full object-contain" />
+                  <button
+                    type="button"
+                    onClick={() => setFormData(prev => ({ ...prev, logoUrl: "" }))}
+                    className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <X className="h-5 w-5 text-white" />
+                  </button>
+                </div>
+              ) : (
+                <ImageIcon className="h-8 w-8 text-gray-400" />
+              )}
+            </div>
+            <div className="flex-1">
+              <input
+                type="file"
+                id="brand-logo"
+                className="hidden"
+                accept="image/*"
+                onChange={handleImageUpload}
+              />
+              <label
+                htmlFor="brand-logo"
+                className="inline-flex items-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 cursor-pointer"
+              >
+                <Upload className="h-4 w-4 mr-2" />
+                {isUploading ? "Đang tải..." : "Chọn logo"}
+              </label>
+              <p className="mt-1 text-xs text-gray-500">
+                Khuyên dùng định dạng PNG hoặc SVG, tối đa 2MB.
+              </p>
+            </div>
           </div>
+          {errors.logoUrl && (
+            <p className="mt-1 text-xs text-danger-600">{errors.logoUrl}</p>
+          )}
         </div>
       </div>
 

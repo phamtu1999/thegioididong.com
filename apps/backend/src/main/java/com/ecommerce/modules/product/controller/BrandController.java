@@ -21,4 +21,27 @@ public class BrandController {
     public ResponseEntity<ApiResponse<List<Brand>>> getAllBrands() {
         return ResponseEntity.ok(ApiResponse.success(brandService.getAllBrands()));
     }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ApiResponse<Brand>> getBrandById(@org.springframework.web.bind.annotation.PathVariable java.util.UUID id) {
+        return ResponseEntity.ok(ApiResponse.success(brandService.getBrandById(id)));
+    }
+
+    @org.springframework.web.bind.annotation.PostMapping
+    public ResponseEntity<ApiResponse<Brand>> createBrand(@org.springframework.web.bind.annotation.RequestBody Brand brand) {
+        return ResponseEntity.ok(ApiResponse.success(brandService.createBrand(brand)));
+    }
+
+    @org.springframework.web.bind.annotation.PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<Brand>> updateBrand(
+            @org.springframework.web.bind.annotation.PathVariable java.util.UUID id,
+            @org.springframework.web.bind.annotation.RequestBody Brand brand) {
+        return ResponseEntity.ok(ApiResponse.success(brandService.updateBrand(id, brand)));
+    }
+
+    @org.springframework.web.bind.annotation.DeleteMapping("/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteBrand(@org.springframework.web.bind.annotation.PathVariable java.util.UUID id) {
+        brandService.deleteBrand(id);
+        return ResponseEntity.ok(ApiResponse.success(null));
+    }
 }

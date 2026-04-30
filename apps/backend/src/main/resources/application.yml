@@ -1,6 +1,10 @@
 spring:
   application:
     name: ecommerce-backend
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
   
   datasource:
     url: ${DB_URL}
@@ -11,7 +15,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: false
     properties:
       hibernate:
         format_sql: true
@@ -23,6 +27,18 @@ spring:
         jwt:
           issuer-uri: ${SUPABASE_AUTH_ISSUER}
           jwk-set-uri: ${SUPABASE_AUTH_JWKS_URI}
+  
+  output:
+    ansi:
+      enabled: always
 
 server:
   port: ${SERVER_PORT:8080}
+
+logging:
+  level:
+    root: error
+    com.ecommerce: info
+  pattern:
+    console: "%clr(%d{yyyy-MM-dd HH:mm:ss.SSS}){faint} %clr(%5p) %clr(${PID:- }){magenta} %clr(---){faint} %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} %m%n%wEx"
+  exception-conversion-word: wEx
